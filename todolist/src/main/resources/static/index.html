@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>📝 Görev Listesi</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f4f4f4;
+            margin: 40px;
+            color: #333;
+        }
+        h2 {
+            color: #222;
+            display: flex;
+            align-items: center;
+        }
+        h2::before {
+            content: "📝";
+            margin-right: 10px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        input, select, button {
+            padding: 10px;
+            margin-right: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #388E3C;
+        }
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+        li {
+            background: white;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 10px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .task-info {
+            flex: 1;
+        }
+        .task-info span {
+            display: block;
+        }
+        .actions button {
+            margin-left: 8px;
+            background-color: #f44336;
+        }
+        .actions button:hover {
+            background-color: #d32f2f;
+        }
+        .complete-btn {
+            background-color: #2196F3;
+        }
+        .complete-btn:hover {
+            background-color: #1976D2;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Görev Listesi</h2>
+
+    <div class="input-group">
+        <input type="text" id="description" placeholder="Görev açıklaması">
+        <input type="date" id="dueDate">
+        <select id="priority">
+            <option value="Düşük">Düşük</option>
+            <option value="Orta">Orta</option>
+            <option value="Yüksek">Yüksek</option>
+        </select>
+        <button onclick="addTask()">Ekle</button>
+    </div>
+
+    <ul id="taskList"></ul>
+
+    <script>
+        const apiUrl = "http://localhost:8080/api/tasks";
+
+        async function loadTasks() {
+            const response = await fetch(apiUrl);
+            const tasks = await response.json();
+            const list = document.getElementById("taskList");
+            list.innerHTML = "";
+            tasks.forEach(task => {
+                const li = document.createElement("li");
+                li.innerHTML = `
+                    <div class="task-info">
+                        <span>${task.completed ? "✅" : "⬜"} <strong>${task.description}</strong></span>
+                        <span>Öncelik: ${task.priority} | Tarih: ${task.dueDate || "-"}</span>
+                    </div>
+                    <div class="actions">
+                        <button onclick="deleteTask(${task.id})">Sil</button>
+                        <button class="complete-btn" onclick="toggleComplete(${task.id}, ${task.completed})">
+                            ${task.completed ? "Geri Al" : "Tamamla"}
+                        </button>
+                    </div>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        async function addTask() {
+            const description = document.getElementById("description").value;
+            const dueDate = document.getElementById("dueDate").value;
+            const priority = document.getElementById("priority").value;
+
+            const task = {
+                description,
+                completed: false,
+                dueDate,
+                priority
+            };
+
+            await fetch(apiUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(task)
+            });
+
+            document.getElementById("description").value = "";
+            loadTasks();
+        }
+
+        async function deleteTask(id) {
+            await fetch(`${apiUrl}/${id}`, { method: "DELETE" });
+            loadTasks();
+        }
+
+        async function toggleComplete(id, completed) {
+            const response = await fetch(`${apiUrl}/${id}`);
+            const task = await response.json();
+            task.completed = !completed;
+
+            await fetch(`${apiUrl}/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(task)
+            });
+
+            loadTasks();
+        }
+
+        loadTasks();
+    </script>
+
+</body>
+</html>
